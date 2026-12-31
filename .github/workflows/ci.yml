@@ -1,0 +1,26 @@
+name: CI
+on:
+  workflow_dispatch:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event_name == 'merge_group' && 'merge-queue' || github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  one:
+    name: Swift tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: ls; [ "$GITHUB_EVENT_NAME" != merge_group ] || sleep 100
+      - name: Fails in the queue when a change says so
+        run: '[ "$GITHUB_EVENT_NAME" != merge_group ] || ! ls bad-*'
+  two:
+    name: App bundle
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 5
