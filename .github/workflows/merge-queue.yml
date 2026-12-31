@@ -1,7 +1,8 @@
 name: Merge queue
 
 # When a build in the merge queue fails, this finds the pull request that broke it and takes that one out, so the rest can
-# land. Most of the time it finds nothing to do. How it decides: scripts/merge-queue.py.
+# land. It may run CI on main first, to be sure main isn't what's broken. Most of the time it finds nothing to do.
+# How it decides: scripts/merge-queue.py.
 # It always runs main's copy, never one from a pull request, because its token can change the queue.
 on:
   workflow_run: { workflows: [CI], types: [requested, completed] }
@@ -14,7 +15,7 @@ permissions: {}
 jobs:
   look:
     name: Look at the merge queue
-    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'merge_group')
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || contains(fromJSON('["merge_group", "workflow_dispatch"]'), github.event.workflow_run.event))
     # On the job, so a run that has nothing to do with the queue can't take the place of one that does.
     concurrency:
       group: merge-queue-look
