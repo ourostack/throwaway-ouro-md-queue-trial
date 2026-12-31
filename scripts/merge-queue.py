@@ -116,10 +116,14 @@ NOTE = """This left the merge queue because its checks fail there: they failed {
 It may pass on its own and fail together with what merged since, so bring the branch up to date with `main` first. After the fix, queue it again with `gh pr merge {number} --auto --squash`."""
 
 
+def times(count):
+    return "once" if count == 1 else f"{count} times"
+
+
 def main(dry_run):
     builds, runs, landed = read()
     for b in builds:
-        print(f"#{b['number']} {b['commit'][:9]} {b['state']}, failed {b['failures']} times")
+        print(f"#{b['number']} {b['commit'][:9]} {b['state']}, failed {times(b['failures'])}")
     for run in left_over(runs, builds, landed, time.time()):
         print(f"stopping {run['html_url']}: its build left the queue")
         if not dry_run:
@@ -136,7 +140,7 @@ def main(dry_run):
     if action == "remove":
         graphql("mutation($id:ID!){dequeuePullRequest(input:{id:$id}){clientMutationId}}", id=b["id"])
         behind = sum(x["failures"] for x in builds[place + 1:])
-        said = f"{b['failures']} time{'s' * (b['failures'] != 1)}" + (f", and so did {behind} build{'s' * (behind != 1)} on top of it" if behind else "")
+        said = times(b["failures"]) + (f", builds on top of it failed {times(behind)}" if behind else "")
         gh("pr", "comment", str(b["number"]), "--repo", REPO, "--body", NOTE.format(failures=said, url=b["run"]["html_url"], number=b["number"]))
     elif not b["run"]:
         print("::warning::It has no run to start again yet.")

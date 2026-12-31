@@ -19,6 +19,8 @@ jobs:
       - run: ls; [ "$GITHUB_EVENT_NAME" != merge_group ] || sleep 100
       - name: Fails in the queue when a change says so
         run: '[ "$GITHUB_EVENT_NAME" != merge_group ] || ! ls bad-*'
+      - name: Fails by chance once
+        run: '[ "$GITHUB_EVENT_NAME" != merge_group ] || [ "$GITHUB_RUN_ATTEMPT" != 1 ] || ! ls flaky-*'
   two:
     name: App bundle
     runs-on: ubuntu-latest
