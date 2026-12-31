@@ -11,14 +11,14 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: merge-queue
-  cancel-in-progress: false
-
 jobs:
   look:
     name: Look at the merge queue
     if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'merge_group')
+    # On the job, so a run that has nothing to do with the queue can't take the place of one that does.
+    concurrency:
+      group: merge-queue-look
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
