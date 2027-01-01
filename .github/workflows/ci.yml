@@ -21,8 +21,22 @@ jobs:
         run: '[ "$GITHUB_EVENT_NAME" != merge_group ] || ! ls bad-*'
       - name: Fails by chance once
         run: '[ "$GITHUB_EVENT_NAME" != merge_group ] || [ "$GITHUB_RUN_ATTEMPT" != 1 ] || ! ls flaky-*'
+  ask:
+    runs-on: ubuntu-latest
+    outputs: { mac: "${{ steps.d.outputs.mac }}" }
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: "${{ github.event_name == 'merge_group' && '0' || '2' }}" }
+      - id: d
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            merge_group) git diff --name-only --no-renames "$(git merge-base origin/main HEAD)" HEAD; echo mac=false >> "$GITHUB_OUTPUT" ;;
+            *) echo mac=true >> "$GITHUB_OUTPUT" ;;
+          esac
   two:
     name: App bundle
+    needs: ask
+    if: ${{ !cancelled() && needs.ask.outputs.mac != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - run: sleep 5
