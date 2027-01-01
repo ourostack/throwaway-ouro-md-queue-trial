@@ -21,6 +21,7 @@ jobs:
         run: '[ "$GITHUB_EVENT_NAME" != merge_group ] || ! ls bad-*'
       - name: Fails by chance once
         run: '[ "$GITHUB_EVENT_NAME" != merge_group ] || [ "$GITHUB_RUN_ATTEMPT" != 1 ] || ! ls flaky-*'
+    timeout-minutes: 6
   ask:
     runs-on: ubuntu-latest
     outputs: { mac: "${{ steps.d.outputs.mac }}" }
